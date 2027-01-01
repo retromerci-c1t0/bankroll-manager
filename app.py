@@ -112,6 +112,9 @@ with tab1:
     c2.metric("Cassa Liquida", f"€ {m['liquida']:.2f}")
     c3.metric("In Corso (Esp.)", f"€ {m['esposizione']:.2f}")
 
+    colpi_disp = int(m["liquida"] // m["stake"]) if m["stake"] > 0 else 0
+    st.info(f"🎯 Con la cassa liquida attuale (**€ {m['liquida']:.2f}**) e stake **€ {m['stake']:.2f}**, hai **{colpi_disp} colpi** residui.")
+
     st.divider()
     filtro_mod = st.radio("Mostra statistiche per:", ["REALE", "TUTTE (Reale + Carta)"], horizontal=True)
     base_stat = [g for g in m["giocate"] if g["stato"] != "IN_CORSO" and (filtro_mod != "REALE" or g["modalita"] == "REALE")]
@@ -130,8 +133,23 @@ with tab1:
         k2.metric("Win Rate", f"{win_rate:.1f}%")
         k3.metric("ROI", f"{roi:+.1f}%")
         k4.metric("Quota Media", f"{q_media:.2f}")
+
+        st.subheader("📈 Andamento Plafond")
+        crono = list(reversed(base_stat))
+        cassa_prog = float(user["cassa_iniziale"])
+        curva = [cassa_prog]
+        for g in crono:
+            cassa_prog = round(cassa_prog + float(g["profitto_netto"]), 2)
+            curva.append(cassa_prog)
+        st.line_chart(pd.DataFrame({"Plafond (€)": curva}))
+
+        st.subheader("🧾 Ultime 15 Giocate Chiuse")
+        icone = {"VINTA": "✅", "PERSA": "❌", "CASHOUT": "💰", "RIMBORSATA": "🔄"}
+        for g in base_stat[:15]:
+            ico = icone.get(g["stato"], "•")
+            st.caption(f"{ico} **{g['data']}** • {g['descrizione']} (Q. {g['quota']}) -> **{float(g['profitto_netto']):+.2f} €**")
     else:
-        st.info("Nessuna giocata chiusa presente per questa vista.")
+        st.info("Nessuna giocata chiusa presente per questa vista. Appena chiudi le prime giocate vedrai qui grafico e statistiche!")
 
 with tab2:
     modo_in = st.radio("Modalità inserimento:", ["Griglia Multi-Quota (fino a 6)", "Incolla Testo Schedine", "Singola Dettagliata"], horizontal=True)
