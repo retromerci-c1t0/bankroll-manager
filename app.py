@@ -200,7 +200,7 @@ with tab3:
     for g in m["in_corso"]:
         with st.container(border=True):
             st.markdown(f"**{g['data']}** • {g['descrizione']} | Quota: **{g['quota']}** | Puntata: **€ {g['stake']:.2f}**")
-            b1, b2, b3 = st.columns(3)
+            b1, b2, b3, b4 = st.columns(4)
             if b1.button("✅ Vinta", key=f"win_{g['id']}", use_container_width=True):
                 inc = round(float(g["stake"]) * float(g["quota"]), 2)
                 prof = round(inc - float(g["stake"]), 2)
@@ -213,6 +213,9 @@ with tab3:
             if b3.button("🔄 Rimborso", key=f"void_{g['id']}", use_container_width=True):
                 supabase.table("registro_giocate").update({"stato": "RIMBORSATA", "incasso": float(g["stake"]), "profitto_netto": 0.0}).eq("id", g["id"]).execute()
                 st.rerun()
+            if b4.button("🗑️ Elimina", key=f"del_{g['id']}", use_container_width=True):
+                supabase.table("registro_giocate").delete().eq("id", g["id"]).execute()
+                st.rerun()
 
             co_col1, co_col2 = st.columns([2, 1])
             co_val = co_col1.number_input("Importo Cash Out (€)", min_value=0.01, value=round(float(g["stake"]) * 0.8, 2), step=0.10, key=f"co_v_{g['id']}")
@@ -220,6 +223,7 @@ with tab3:
                 prof = round(float(co_val) - float(g["stake"]), 2)
                 supabase.table("registro_giocate").update({"stato": "CASHOUT", "incasso": float(co_val), "profitto_netto": prof}).eq("id", g["id"]).execute()
                 st.rerun()
+
 
 with tab4:
     st.subheader("⚙️ Strategia & Money Management")
